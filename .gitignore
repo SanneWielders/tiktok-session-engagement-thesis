@@ -11,3 +11,4 @@ processed_data/
 
 # macOS
 .DS_Store
+.Rproj.user
