@@ -326,3 +326,109 @@ saveRDS(
 cat(
   "\nCoverage and data-quality checks completed successfully.\n"
 )
+
+# --------------------------------------------------
+# 12. Further duplicate and empty-history checks
+# --------------------------------------------------
+
+# Number of excess duplicate watch rows
+watch_duplicate_rows <- watch_history %>%
+  count(
+    participant_id,
+    timestamp,
+    video_id
+  ) %>%
+  summarise(
+    duplicate_rows = sum(n - 1)
+  )
+
+print(watch_duplicate_rows)
+
+# Exact full-row share duplicates
+share_exact_duplicates <- share_history %>%
+  count(
+    participant_id,
+    timestamp,
+    video_url,
+    shared_content,
+    method,
+    video_id
+  ) %>%
+  filter(n > 1)
+
+cat(
+  "Exact duplicate share combinations:",
+  nrow(share_exact_duplicates),
+  "\n"
+)
+
+share_duplicate_rows <- share_exact_duplicates %>%
+  summarise(
+    duplicate_rows = sum(n - 1)
+  )
+
+print(share_duplicate_rows)
+
+# Participants without favorite records
+participants_no_favorites <- c(
+  "P002",
+  "P007",
+  "P010"
+)
+
+print(participants_no_favorites)
+
+# --------------------------------------------------
+# 13. Check favorite-history section for participants
+#     with no favorite records
+# --------------------------------------------------
+
+check_favorite_section <- function(participant_id) {
+  
+  # Find original file
+  json_files <- fs::dir_ls(
+    "data/raw",
+    recurse = TRUE,
+    type = "file",
+    glob = "*.json"
+  )
+  
+  file_inventory <- tibble(
+    participant_number = seq_along(json_files),
+    participant_id = sprintf("P%03d", seq_along(json_files)),
+    file_path = json_files
+  )
+  
+  file <- file_inventory %>%
+    filter(participant_id == !!participant_id) %>%
+    pull(file_path)
+  
+  x <- jsonlite::fromJSON(
+    file,
+    simplifyVector = FALSE
+  )
+  
+  section_names <- sapply(
+    x,
+    function(z) names(z)[1]
+  )
+  
+  favorite_idx <- which(
+    section_names == "tiktok_favorite_videos"
+  )
+  
+  if (length(favorite_idx) == 0) {
+    return("Favorite section absent")
+  }
+  
+  n_favorites <- length(
+    x[[favorite_idx]][["tiktok_favorite_videos"]]
+  )
+  
+  paste("Favorite section present with", n_favorites, "records")
+}
+
+sapply(
+  c("P002", "P007", "P010"),
+  check_favorite_section
+)
