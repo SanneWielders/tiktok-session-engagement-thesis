@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 # FILES / SETTINGS
 # ============================================================
 
-INPUT_FILE = "data/processed/pyktok_scrape_input.csv"
+INPUT_FILE = "data/processed/metadata_scrape_input.csv"
 DB_FILE = "data/processed/tiktok_metadata.db"
 
 DEFAULT_WORKERS = 8
