@@ -1,5 +1,5 @@
 # 07_metadata_quality_and_merge.R
-# Audit scraped TikTok metadata, calculate coverage,
+# audit scraped TikTok metadata, calculate coverage,
 # construct final metadata controls, and merge them
 # into the engagement-analysis datasets
 
@@ -7,9 +7,7 @@ library(tidyverse)
 library(DBI)
 library(RSQLite)
 
-# --------------------------------------------------
-# 1. File paths
-# --------------------------------------------------
+# file paths
 
 database_path <- "data/processed/tiktok_metadata.db"
 
@@ -20,9 +18,7 @@ if (!file.exists(database_path)) {
   stop("Metadata database not found.")
 }
 
-# --------------------------------------------------
-# 2. Connect to SQLite database
-# --------------------------------------------------
+# connect to SQLite database
 
 con <- dbConnect(
   RSQLite::SQLite(),
@@ -31,9 +27,7 @@ con <- dbConnect(
 
 cat("Database connection established.\n")
 
-# --------------------------------------------------
-# 3. Inspect available tables
-# --------------------------------------------------
+# inspect available tables
 
 database_tables <- dbListTables(con)
 
@@ -44,9 +38,7 @@ if (!"videos" %in% database_tables) {
   stop("Expected table 'videos' not found in database.")
 }
 
-# --------------------------------------------------
-# 4. Read metadata without raw JSON
-# --------------------------------------------------
+# read metadata without raw JSON
 
 metadata <- dbGetQuery(
   con,
@@ -94,9 +86,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 5. Check metadata status counts
-# --------------------------------------------------
+# check metadata status counts
 
 status_summary <- metadata %>%
   count(
@@ -124,9 +114,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 6. Check duplicate and missing video IDs
-# --------------------------------------------------
+# check duplicate and missing video IDs
 
 cat("\n--- VIDEO ID CHECKS ---\n")
 
@@ -146,9 +134,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 7. Restrict to successfully scraped videos
-# --------------------------------------------------
+# restrict to successfully scraped videos
 
 metadata_ok <- metadata %>%
   filter(
@@ -174,9 +160,7 @@ cat(
   "%\n"
 )
 
-# --------------------------------------------------
-# 8. Missingness among successful metadata records
-# --------------------------------------------------
+# missingness among successful metadata records
 
 metadata_missingness <- tibble(
   variable = c(
@@ -256,9 +240,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 9. Basic distributions of candidate metadata
-# --------------------------------------------------
+# basic distributions of candidate metadata
 
 numeric_metadata_summary <- metadata_ok %>%
   summarise(
@@ -322,9 +304,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 10. Inspect empty caption and hashtag fields
-# --------------------------------------------------
+# inspect empty caption and hashtag fields
 
 content_field_summary <- metadata_ok %>%
   summarise(
@@ -360,9 +340,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 11. Check invalid or zero candidate control values
-# --------------------------------------------------
+# check invalid or zero candidate control values
 
 control_value_checks <- metadata_ok %>%
   summarise(
@@ -392,9 +370,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 12. Check correlations among popularity measures
-# --------------------------------------------------
+# check correlations among popularity measures
 
 popularity_correlations <- metadata_ok %>%
   select(
@@ -423,9 +399,7 @@ print(
   )
 )
 
-# --------------------------------------------------
-# 13. Check unavailable-video reasons
-# --------------------------------------------------
+# check unavailable-video reasons
 
 unavailable_reasons <- metadata %>%
   filter(
@@ -445,9 +419,7 @@ print(
   n = 25
 )
 
-# --------------------------------------------------
-# 14. Load viewing-level session data
-# --------------------------------------------------
+# load viewing-level session data
 
 watch_sessions <- readRDS(
   "data/processed/watch_sessions.rds"
@@ -475,9 +447,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 15. Calculate metadata coverage at view level
-# --------------------------------------------------
+# calculate metadata coverage at view level
 
 view_metadata_coverage <- watch_sessions %>%
   select(
@@ -524,9 +494,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 16. Metadata coverage by participant
-# --------------------------------------------------
+# metadata coverage by participant
 
 coverage_by_participant <- view_metadata_coverage %>%
   group_by(
@@ -565,15 +533,13 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 17. Construct final metadata control variables
-# --------------------------------------------------
+# construct final metadata control variables
 
 metadata_for_merge <- metadata_ok %>%
   transmute(
     video_id,
     
-    # Video duration:
+    # video duration:
     # retain only strictly positive values
     video_duration = if_else(
       !is.na(duration) & duration > 0,
@@ -581,7 +547,7 @@ metadata_for_merge <- metadata_ok %>%
       NA_real_
     ),
     
-    # General video popularity:
+    # general video popularity:
     # retain only non-negative play counts,
     # then log-transform them
     video_popularity = log1p(
@@ -592,7 +558,7 @@ metadata_for_merge <- metadata_ok %>%
       )
     ),
     
-    # Keep raw valid play count for descriptive reporting
+    # keep raw valid play count for descriptive reporting
     play_count_raw = if_else(
       !is.na(play_count) & play_count >= 0,
       as.numeric(play_count),
@@ -656,9 +622,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 18. Load engagement-analysis datasets
-# --------------------------------------------------
+# load engagement-analysis datasets
 
 like_analysis <- readRDS(
   "data/processed/like_analysis.rds"
@@ -690,9 +654,7 @@ share_analysis <- share_analysis %>%
       as.character(video_id)
   )
 
-# --------------------------------------------------
-# 19. Merge final metadata controls
-# --------------------------------------------------
+# merge final metadata controls
 
 like_metadata <- like_analysis %>%
   left_join(
@@ -712,9 +674,7 @@ share_metadata <- share_analysis %>%
     by = "video_id"
   )
 
-# --------------------------------------------------
-# 20. Check outcome-specific metadata coverage
-# --------------------------------------------------
+# check outcome-specific metadata coverage
 
 outcome_metadata_coverage <- tibble(
   outcome = c(
@@ -819,9 +779,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 21. Create metadata-complete adjusted samples
-# --------------------------------------------------
+# create metadata-complete adjusted samples
 
 like_metadata_complete <- like_metadata %>%
   filter(
@@ -861,9 +819,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 22. Save metadata audit outputs
-# --------------------------------------------------
+# save metadata audit outputs
 
 saveRDS(
   metadata_missingness,
@@ -890,9 +846,7 @@ saveRDS(
   "data/processed/tiktok_metadata_controls.rds"
 )
 
-# --------------------------------------------------
-# 23. Save metadata-enriched datasets
-# --------------------------------------------------
+# save metadata-enriched datasets
 
 saveRDS(
   like_metadata,
@@ -909,9 +863,7 @@ saveRDS(
   "data/processed/share_analysis_metadata.rds"
 )
 
-# --------------------------------------------------
-# 24. Save metadata-complete adjusted samples
-# --------------------------------------------------
+# save metadata-complete adjusted samples
 
 saveRDS(
   like_metadata_complete,
@@ -928,9 +880,7 @@ saveRDS(
   "data/processed/share_analysis_metadata_complete.rds"
 )
 
-# --------------------------------------------------
-# 25. Save lightweight summary tables
-# --------------------------------------------------
+# save lightweight summary tables
 
 dir.create(
   "output/metadata",
@@ -958,17 +908,13 @@ write_csv(
   "output/metadata/outcome_metadata_coverage.csv"
 )
 
-# --------------------------------------------------
-# 26. Disconnect database
-# --------------------------------------------------
+# disconnect database
 
 dbDisconnect(con)
 
 cat("\nDatabase connection closed.\n")
 
-# --------------------------------------------------
-# 27. Finish
-# --------------------------------------------------
+# finish
 
 cat("\n======================================\n")
 cat("METADATA QUALITY AND MERGE COMPLETE\n")
