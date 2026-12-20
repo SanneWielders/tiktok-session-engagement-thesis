@@ -1,13 +1,11 @@
 # 04_clean_and_link_engagement.R
-# Clean TikTok behavioral histories, inspect linkage timing,
+# clean TikTok behavioral histories, inspect linkage timing,
 # and create binary engagement outcomes
 
 library(tidyverse)
 library(lubridate)
 
-# --------------------------------------------------
-# 1. Load extracted histories
-# --------------------------------------------------
+# load extracted histories
 
 watch_history <- readRDS(
   "data/processed/watch_history.rds"
@@ -25,9 +23,7 @@ share_history <- readRDS(
   "data/processed/share_history.rds"
 )
 
-# --------------------------------------------------
-# 2. Remove exact duplicate watch records
-# --------------------------------------------------
+# remove exact duplicate watch records
 
 watch_clean <- watch_history %>%
   distinct(
@@ -57,11 +53,9 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 3. Clean share history
-# --------------------------------------------------
+# clean share history
 
-# Keep only actual video shares and remove exact duplicates
+# keep only actual video shares and remove exact duplicates
 share_clean <- share_history %>%
   filter(
     shared_content == "share_video",
@@ -89,9 +83,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 4. Like-history availability
-# --------------------------------------------------
+# like-history availability
 
 like_start_dates <- like_history %>%
   group_by(participant_id) %>%
@@ -113,14 +105,12 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 5. Create watch sample for like analysis
-# --------------------------------------------------
+# create watch sample for like analysis
 
-# For participants with exactly 6000 exported likes,
+# for participants with exactly 6000 exported likes,
 # exclude watch observations before the earliest retained like.
 #
-# For participants with fewer than 6000 likes,
+# for participants with fewer than 6000 likes,
 # retain the full available viewing history.
 
 watch_like_sample <- watch_clean %>%
@@ -153,11 +143,9 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 6. Create favorite-analysis sample
-# --------------------------------------------------
+# create favorite-analysis sample
 
-# Favorite histories are available for only 8 participants.
+# favorite histories are available for only 8 participants.
 
 favorite_participants <- favorite_history %>%
   distinct(participant_id) %>%
@@ -182,9 +170,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 7. Create share-analysis sample
-# --------------------------------------------------
+# create share-analysis sample
 
 watch_share_sample <- watch_clean
 
@@ -196,10 +182,8 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 8. Function to inspect timing between engagement
+# function to inspect timing between engagement
 #    and views of the same video
-# --------------------------------------------------
 
 get_linkage_diagnostics <- function(
     engagement_data,
@@ -257,9 +241,7 @@ get_linkage_diagnostics <- function(
   nearest_matches
 }
 
-# --------------------------------------------------
-# 9. Create linkage diagnostics
-# --------------------------------------------------
+# create linkage diagnostics
 
 like_linkage <- get_linkage_diagnostics(
   engagement_data = like_history,
@@ -279,9 +261,7 @@ share_linkage <- get_linkage_diagnostics(
   engagement_name = "share"
 )
 
-# --------------------------------------------------
-# 10. Summarise linkage timing
-# --------------------------------------------------
+# summarise linkage timing
 
 summarise_linkage <- function(df) {
   
@@ -363,9 +343,7 @@ print(favorite_linkage_summary, width = Inf)
 cat("\n--- SHARE LINKAGE ---\n")
 print(share_linkage_summary, width = Inf)
 
-# --------------------------------------------------
-# 11. Check timing direction
-# --------------------------------------------------
+# check timing direction
 
 timing_direction <- function(df) {
   
@@ -412,12 +390,10 @@ print(
   )
 )
 
-# --------------------------------------------------
-# 12. Final engagement-linkage rule
-# --------------------------------------------------
+# final engagement-linkage rule
 
-# Final rule:
-# Link an engagement event to the nearest view of the
+# final rule:
+# link an engagement event to the nearest view of the
 # same video by the same participant if the timestamps
 # are no more than 5 minutes apart.
 
@@ -473,9 +449,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 13. Create binary like outcome
-# --------------------------------------------------
+# create binary like outcome
 
 like_analysis <- watch_like_sample %>%
   left_join(
@@ -496,9 +470,7 @@ like_analysis <- watch_like_sample %>%
     )
   )
 
-# --------------------------------------------------
-# 14. Create binary favorite outcome
-# --------------------------------------------------
+# create binary favorite outcome
 
 favorite_analysis <- watch_favorite_sample %>%
   left_join(
@@ -519,9 +491,7 @@ favorite_analysis <- watch_favorite_sample %>%
     )
   )
 
-# --------------------------------------------------
-# 15. Create binary share outcome
-# --------------------------------------------------
+# create binary share outcome
 
 share_analysis <- watch_share_sample %>%
   left_join(
@@ -542,9 +512,7 @@ share_analysis <- watch_share_sample %>%
     )
   )
 
-# --------------------------------------------------
-# 16. Check engagement outcomes
-# --------------------------------------------------
+# check engagement outcomes
 
 cat("\n--- ENGAGEMENT OUTCOMES ---\n")
 
@@ -611,9 +579,7 @@ cat(
   "%\n"
 )
 
-# --------------------------------------------------
-# 17. Save cleaned histories and diagnostics
-# --------------------------------------------------
+# save cleaned histories and diagnostics
 
 saveRDS(
   watch_clean,
@@ -655,9 +621,7 @@ saveRDS(
   "data/processed/share_linkage_diagnostics.rds"
 )
 
-# --------------------------------------------------
-# 18. Save final linked engagement data
-# --------------------------------------------------
+# save final linked engagement data
 
 saveRDS(
   like_links_final,
