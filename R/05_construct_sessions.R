@@ -1,14 +1,12 @@
 # 05_construct_sessions.R
-# Examine inter-arrival times, compare session thresholds,
+# examine inter-arrival times, compare session thresholds,
 # reconstruct TikTok viewing sessions, and create
 # session-level variables and user-activity moderators
 
 library(tidyverse)
 library(lubridate)
 
-# --------------------------------------------------
-# 1. Load cleaned viewing history
-# --------------------------------------------------
+# load cleaned viewing history
 
 watch_clean <- readRDS(
   "data/processed/watch_clean.rds"
@@ -28,9 +26,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 2. Order viewing history chronologically
-# --------------------------------------------------
+# order viewing history chronologically
 
 watch_ordered <- watch_clean %>%
   arrange(
@@ -38,9 +34,7 @@ watch_ordered <- watch_clean %>%
     timestamp
   )
 
-# --------------------------------------------------
-# 3. Calculate inter-arrival times
-# --------------------------------------------------
+# calculate inter-arrival times
 
 watch_gaps <- watch_ordered %>%
   group_by(participant_id) %>%
@@ -59,9 +53,7 @@ watch_gaps <- watch_ordered %>%
   ) %>%
   ungroup()
 
-# --------------------------------------------------
-# 4. Basic gap checks
-# --------------------------------------------------
+# basic gap checks
 
 cat("\n--- GAP CHECKS ---\n")
 
@@ -89,9 +81,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 5. Overall gap distribution
-# --------------------------------------------------
+# overall gap distribution
 
 gap_summary <- watch_gaps %>%
   filter(
@@ -145,9 +135,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 6. Percentage of gaps below candidate thresholds
-# --------------------------------------------------
+# percentage of gaps below candidate thresholds
 
 gap_threshold_summary <- watch_gaps %>%
   filter(
@@ -198,9 +186,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 7. Gap distribution by participant
-# --------------------------------------------------
+# gap distribution by participant
 
 gap_by_participant <- watch_gaps %>%
   filter(
@@ -240,9 +226,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 8. Create interpretable gap categories
-# --------------------------------------------------
+# create interpretable gap categories
 
 gap_categories <- watch_gaps %>%
   filter(
@@ -289,9 +273,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 9. Plot raw inter-arrival-time distribution
-# --------------------------------------------------
+# plot raw inter-arrival-time distribution
 
 gap_plot_data <- watch_gaps %>%
   filter(
@@ -318,9 +300,7 @@ gap_plot <- ggplot(
 
 print(gap_plot)
 
-# --------------------------------------------------
-# 10. Plot log-transformed gap distribution
-# --------------------------------------------------
+# plot log-transformed gap distribution
 
 gap_log_plot <- watch_gaps %>%
   filter(
@@ -344,9 +324,7 @@ gap_log_plot <- watch_gaps %>%
 
 print(gap_log_plot)
 
-# --------------------------------------------------
-# 11. Save gap plots
-# --------------------------------------------------
+# save gap plots
 
 ggsave(
   "output/gap_distribution_30min.png",
@@ -364,10 +342,8 @@ ggsave(
   dpi = 300
 )
 
-# --------------------------------------------------
-# 12. Function to reconstruct sessions under
+# function to reconstruct sessions under
 #     different candidate thresholds
-# --------------------------------------------------
 
 create_sessions <- function(
     data,
@@ -401,9 +377,7 @@ create_sessions <- function(
     )
 }
 
-# --------------------------------------------------
-# 13. Function to summarise sessions under a threshold
-# --------------------------------------------------
+# function to summarise sessions under a threshold
 
 summarise_threshold <- function(
     data,
@@ -481,9 +455,7 @@ summarise_threshold <- function(
   )
 }
 
-# --------------------------------------------------
-# 14. Compare candidate session thresholds
-# --------------------------------------------------
+# compare candidate session thresholds
 
 candidate_thresholds <- c(
   90,
@@ -508,16 +480,14 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 15. Select primary session threshold
-# --------------------------------------------------
+# select primary session threshold
 
-# Primary threshold:
+# primary threshold:
 # 105 seconds.
 #
-# This threshold is close to the upper end of the
+# this threshold is close to the upper end of the
 # dominant short-gap distribution in the current data.
-# Alternative thresholds will remain available for
+# alternative thresholds will remain available for
 # later robustness checks.
 
 session_threshold_seconds <- 105
@@ -528,9 +498,7 @@ cat(
   "seconds\n"
 )
 
-# --------------------------------------------------
-# 16. Construct final sessions
-# --------------------------------------------------
+# construct final sessions
 
 watch_sessions <- create_sessions(
   data = watch_gaps,
@@ -548,9 +516,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 17. Create within-session variables
-# --------------------------------------------------
+# create within-session variables
 
 watch_sessions <- watch_sessions %>%
   group_by(
@@ -562,19 +528,19 @@ watch_sessions <- watch_sessions %>%
     .by_group = TRUE
   ) %>%
   mutate(
-    # Absolute ordinal position in session
+    # absolute ordinal position in session
     session_position = row_number(),
     
-    # Number of videos in session
+    # number of videos in session
     session_length = n(),
     
-    # Session start timestamp
+    # session start timestamp
     session_start = min(timestamp),
     
-    # Session end timestamp
+    # session end timestamp
     session_end = max(timestamp),
     
-    # Time elapsed since session began
+    # time elapsed since session began
     elapsed_seconds = as.numeric(
       difftime(
         timestamp,
@@ -586,7 +552,7 @@ watch_sessions <- watch_sessions %>%
     elapsed_minutes =
       elapsed_seconds / 60,
     
-    # Total session duration
+    # total session duration
     session_duration_seconds =
       as.numeric(
         difftime(
@@ -601,9 +567,7 @@ watch_sessions <- watch_sessions %>%
   ) %>%
   ungroup()
 
-# --------------------------------------------------
-# 18. Add calendar variables
-# --------------------------------------------------
+# add calendar variables
 
 watch_sessions <- watch_sessions %>%
   mutate(
@@ -623,9 +587,7 @@ watch_sessions <- watch_sessions %>%
     )
   )
 
-# --------------------------------------------------
-# 19. Create session-level dataset
-# --------------------------------------------------
+# create session-level dataset
 
 session_level <- watch_sessions %>%
   group_by(
@@ -654,9 +616,7 @@ session_level <- watch_sessions %>%
     .groups = "drop"
   )
 
-# --------------------------------------------------
-# 20. Overall session descriptives
-# --------------------------------------------------
+# overall session descriptives
 
 session_descriptives <- session_level %>%
   summarise(
@@ -713,9 +673,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 21. Session descriptives by participant
-# --------------------------------------------------
+# session descriptives by participant
 
 session_by_participant <- session_level %>%
   group_by(
@@ -755,11 +713,9 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 22. Create participant-level activity measures
-# --------------------------------------------------
+# create participant-level activity measures
 
-# Active day = a calendar day containing at least
+# active day = a calendar day containing at least
 # one recorded TikTok viewing observation.
 
 active_days <- watch_sessions %>%
@@ -772,23 +728,21 @@ active_days <- watch_sessions %>%
     name = "n_active_days"
   )
 
-# Number of sessions per participant
+# number of sessions per participant
 participant_sessions <- session_level %>%
   count(
     participant_id,
     name = "n_sessions"
   )
 
-# Number of videos per participant
+# number of videos per participant
 participant_videos <- watch_sessions %>%
   count(
     participant_id,
     name = "n_videos"
   )
 
-# --------------------------------------------------
-# 23. Construct usage frequency and usage intensity
-# --------------------------------------------------
+# construct usage frequency and usage intensity
 
 user_activity <- active_days %>%
   left_join(
@@ -800,13 +754,13 @@ user_activity <- active_days %>%
     by = "participant_id"
   ) %>%
   mutate(
-    # Usage frequency:
+    # usage frequency:
     # average number of reconstructed sessions
     # on days when the participant used TikTok
     usage_frequency =
       n_sessions / n_active_days,
     
-    # Usage intensity:
+    # usage intensity:
     # average number of videos consumed
     # per reconstructed session
     usage_intensity =
@@ -821,9 +775,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 24. Add moderators back to viewing-level data
-# --------------------------------------------------
+# add moderators back to viewing-level data
 
 watch_sessions <- watch_sessions %>%
   left_join(
@@ -836,9 +788,7 @@ watch_sessions <- watch_sessions %>%
     by = "participant_id"
   )
 
-# --------------------------------------------------
-# 25. Basic checks of constructed variables
-# --------------------------------------------------
+# basic checks of constructed variables
 
 cat("\n--- FINAL VARIABLE CHECKS ---\n")
 
@@ -896,9 +846,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 26. Save datasets
-# --------------------------------------------------
+# save datasets
 
 saveRDS(
   watch_gaps,
