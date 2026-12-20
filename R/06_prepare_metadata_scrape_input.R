@@ -1,11 +1,9 @@
 # 06_prepare_metadata_scrape_input.R
-# Prepare the unique TikTok video list used for metadata scraping
+# prepare the unique TikTok video list used for metadata scraping
 
 library(tidyverse)
 
-# --------------------------------------------------
-# 1. Load session-level viewing data
-# --------------------------------------------------
+# load session-level viewing data
 
 watch_sessions <- readRDS(
   "data/processed/watch_sessions.rds"
@@ -25,9 +23,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 2. Create unique-video list
-# --------------------------------------------------
+# create unique-video list
 
 unique_videos <- watch_sessions %>%
   select(
@@ -52,9 +48,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 3. Standardize TikTok URLs
-# --------------------------------------------------
+# standardize TikTok URLs
 
 unique_videos <- unique_videos %>%
   mutate(
@@ -67,9 +61,7 @@ unique_videos <- unique_videos %>%
     )
   )
 
-# --------------------------------------------------
-# 4. Check URL quality
-# --------------------------------------------------
+# check URL quality
 
 url_check <- unique_videos %>%
   mutate(
@@ -99,7 +91,7 @@ cat(
   "\n"
 )
 
-# Stop if invalid URLs are unexpectedly present
+# stop if invalid URLs are unexpectedly present
 if (
   any(
     !url_check$valid_tiktok_url,
@@ -111,9 +103,7 @@ if (
   )
 }
 
-# --------------------------------------------------
-# 5. Create metadata scrape input
-# --------------------------------------------------
+# create metadata scrape input
 
 metadata_scrape_input <- unique_videos %>%
   select(
@@ -124,9 +114,7 @@ metadata_scrape_input <- unique_videos %>%
     video_id
   )
 
-# --------------------------------------------------
-# 6. Final checks
-# --------------------------------------------------
+# final checks
 
 cat("\n--- SCRAPE INPUT CHECKS ---\n")
 
@@ -166,9 +154,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 7. Save scrape input
-# --------------------------------------------------
+# save scrape input
 
 write_csv(
   metadata_scrape_input,
