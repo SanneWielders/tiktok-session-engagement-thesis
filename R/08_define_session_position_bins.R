@@ -1,12 +1,10 @@
 # 08_define_session_position_bins.R
-# Inspect the distribution of absolute session positions
+# inspect the distribution of absolute session positions
 # and prepare candidate bins for the final analysis
 
 library(tidyverse)
 
-# --------------------------------------------------
-# 1. Load session-level viewing data
-# --------------------------------------------------
+# load session-level viewing data
 
 watch_sessions <- readRDS(
   "data/processed/watch_sessions.rds"
@@ -32,9 +30,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 2. Basic distribution of absolute session position
-# --------------------------------------------------
+# basic distribution of absolute session position
 
 position_summary <- watch_sessions %>%
   summarise(
@@ -94,9 +90,7 @@ print(
   width = Inf
 )
 
-# --------------------------------------------------
-# 3. Number of observations at each position
-# --------------------------------------------------
+# number of observations at each position
 
 position_counts <- watch_sessions %>%
   count(
@@ -126,9 +120,7 @@ print(
   n = 50
 )
 
-# --------------------------------------------------
-# 4. Selected position thresholds
-# --------------------------------------------------
+# selected position thresholds
 
 position_thresholds <- tibble(
   threshold = c(
@@ -185,9 +177,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 5. Session counts reaching selected positions
-# --------------------------------------------------
+# session counts reaching selected positions
 
 session_max_position <- watch_sessions %>%
   group_by(
@@ -242,11 +232,9 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 6. Candidate absolute-position bins
-# --------------------------------------------------
-# These are exploratory candidate bins only.
-# Final boundaries will be chosen after inspecting
+# candidate absolute-position bins
+# these are exploratory candidate bins only.
+# final boundaries will be chosen after inspecting
 # the empirical distribution.
 
 candidate_position_bin <- case_when(
@@ -298,9 +286,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 7. Candidate bins by participant
-# --------------------------------------------------
+# candidate bins by participant
 
 candidate_bins_by_participant <- watch_sessions %>%
   mutate(
@@ -357,9 +343,7 @@ print(
   n = Inf
 )
 
-# --------------------------------------------------
-# 8. Save diagnostic summaries
-# --------------------------------------------------
+# save diagnostic summaries
 
 saveRDS(
   position_summary,
@@ -386,9 +370,7 @@ saveRDS(
   "data/processed/session_position_candidate_bins.rds"
 )
 
-# --------------------------------------------------
-# 9. Finish
-# --------------------------------------------------
+# finish
 
 cat("\n======================================\n")
 cat("SESSION POSITION DIAGNOSTICS COMPLETE\n")
