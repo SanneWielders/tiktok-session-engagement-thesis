@@ -1,5 +1,5 @@
 # 02_extract_histories.R
-# Extract TikTok watch, like, favorite, and share histories
+# extract TikTok watch, like, favorite, and share histories
 # from usable participant JSON files
 
 library(tidyverse)
@@ -7,9 +7,9 @@ library(jsonlite)
 library(fs)
 library(lubridate)
 
-# --------------------------------------------------
-# 1. Locate raw JSON files
-# --------------------------------------------------
+dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
+
+# locate raw JSON files
 
 json_files <- dir_ls(
   "data/raw",
@@ -25,9 +25,7 @@ file_inventory <- tibble(
   file_name = path_file(json_files)
 )
 
-# --------------------------------------------------
-# 2. Identify usable participants
-# --------------------------------------------------
+# identify usable participants
 
 get_watch_count <- function(file) {
   
@@ -71,9 +69,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 3. Helper function to extract video ID
-# --------------------------------------------------
+# helper function to extract video ID
 
 extract_video_id <- function(url) {
   
@@ -83,9 +79,7 @@ extract_video_id <- function(url) {
   )
 }
 
-# --------------------------------------------------
-# 4. Function to extract main histories
-# --------------------------------------------------
+# function to extract main histories
 
 extract_histories <- function(file, participant_id) {
   
@@ -112,7 +106,7 @@ extract_histories <- function(file, participant_id) {
     x[[idx]][[section_name]]
   }
   
-  # Watch history
+  # watch history
   watch_raw <- get_section(
     "tiktok_video_browsing_history"
   )
@@ -132,7 +126,7 @@ extract_histories <- function(file, participant_id) {
     tibble()
   }
   
-  # Like history
+  # like history
   like_raw <- get_section(
     "tiktok_like_list"
   )
@@ -152,7 +146,7 @@ extract_histories <- function(file, participant_id) {
     tibble()
   }
   
-  # Favorite history
+  # favorite history
   favorite_raw <- get_section(
     "tiktok_favorite_videos"
   )
@@ -172,7 +166,7 @@ extract_histories <- function(file, participant_id) {
     tibble()
   }
   
-  # Share history
+  # share history
   share_raw <- get_section(
     "tiktok_share_history"
   )
@@ -202,9 +196,7 @@ extract_histories <- function(file, participant_id) {
   )
 }
 
-# --------------------------------------------------
-# 5. Extract histories participant by participant
-# --------------------------------------------------
+# extract histories participant by participant
 
 watch_history <- tibble()
 like_history <- tibble()
@@ -250,9 +242,7 @@ for (i in seq_len(nrow(usable_files))) {
   gc()
 }
 
-# --------------------------------------------------
-# 6. Standardize timestamps and video IDs
-# --------------------------------------------------
+# standardize timestamps and video IDs
 
 prepare_history <- function(df) {
   
@@ -284,9 +274,7 @@ share_history <- prepare_history(
   share_history
 )
 
-# --------------------------------------------------
-# 7. Basic extraction checks
-# --------------------------------------------------
+# basic extraction checks
 
 cat(
   "\n--- EXTRACTION SUMMARY ---\n"
@@ -344,9 +332,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 8. Save extracted histories
-# --------------------------------------------------
+# save extracted histories
 
 saveRDS(
   watch_history,
