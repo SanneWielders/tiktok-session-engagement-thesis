@@ -1,8 +1,23 @@
 # check which sessions can contribute to the fixed effects models
 library(tidyverse)
 
+# session position uniquely identifies a view within a participant's session
+keys <- c("participant_id", "session_id", "session_position")
+session_info <- readRDS("data/processed/watch_sessions.rds") %>%
+  select(all_of(keys), timestamp, video_id, session_length,
+         session_duration_seconds, date, day_of_week, hour_of_day,
+         usage_frequency, usage_intensity)
+
+stopifnot(!anyDuplicated(session_info[keys]))
+
 check_sessions <- function(path, outcome) {
   data <- readRDS(path)
+  stopifnot(!anyDuplicated(data[keys]))
+  n_before <- nrow(data)
+  join_keys <- c(keys, "timestamp", "video_id")
+  stopifnot(nrow(anti_join(data, session_info, by = join_keys)) == 0)
+  data <- left_join(data, session_info, by = join_keys)
+  stopifnot(nrow(data) == n_before)
   required <- c("participant_id", "session_id", "session_position_bin",
                 "day_of_week", "hour_of_day", outcome)
   stopifnot(all(required %in% names(data)))
@@ -19,6 +34,9 @@ check_sessions <- function(path, outcome) {
       views = n(),
       events = sum(.data[[outcome]]),
       position_bins = n_distinct(session_position_bin),
+      hours = n_distinct(hour_of_day),
+      days = n_distinct(day_of_week),
+      dates = n_distinct(date),
       .groups = "drop"
     )
 
@@ -34,6 +52,9 @@ check_sessions <- function(path, outcome) {
     sessions = nrow(sessions),
     sessions_with_variation = nrow(retained),
     sessions_with_position_variation = sum(retained$position_bins > 1),
+    retained_sessions_multiple_hours = sum(retained$hours > 1),
+    retained_sessions_multiple_days = sum(retained$days > 1),
+    retained_sessions_multiple_dates = sum(retained$dates > 1),
     retained_observations = sum(retained$views),
     retained_events = sum(retained$events),
     retained_participants = n_distinct(retained$participant_id),
