@@ -1,13 +1,11 @@
 # 01_data_audit.R
-# Initial audit of TikTok data donation files
+# initial audit of TikTok data donation files
 
 library(tidyverse)
 library(jsonlite)
 library(fs)
 
-# --------------------------------------------------
-# 1. Locate all raw JSON files
-# --------------------------------------------------
+# locate all raw JSON files
 
 json_files <- dir_ls(
   "data/raw",
@@ -16,11 +14,11 @@ json_files <- dir_ls(
   glob = "*.json"
 )
 
+stopifnot(length(json_files) > 0)
+
 cat("Number of JSON files:", length(json_files), "\n")
 
-# --------------------------------------------------
-# 2. Create file inventory
-# --------------------------------------------------
+# create file inventory
 
 file_inventory <- tibble(
   participant_number = seq_along(json_files),
@@ -36,9 +34,7 @@ cat("\nTotal files:", nrow(file_inventory), "\n")
 
 summary(file_inventory$size_mb)
 
-# --------------------------------------------------
-# 3. Inspect structure of one example JSON file
-# --------------------------------------------------
+# inspect structure of one example JSON file
 
 example_json <- fromJSON(
   json_files[1],
@@ -54,9 +50,7 @@ print(section_names)
 
 str(example_json, max.level = 2)
 
-# --------------------------------------------------
-# 4. Count records in every section for each participant
-# --------------------------------------------------
+# count records in every section for each participant
 
 get_section_counts <- function(file, participant_id) {
   
@@ -78,9 +72,7 @@ section_counts <- map2_dfr(
   get_section_counts
 )
 
-# --------------------------------------------------
-# 5. Create overview of histories relevant to thesis
-# --------------------------------------------------
+# create overview of histories relevant to thesis
 
 main_history_counts <- section_counts %>%
   filter(
@@ -97,7 +89,7 @@ main_history_counts <- section_counts %>%
     values_fill = 0
   )
 
-# Ensure participants with missing histories are retained
+# ensure participants with missing histories are retained
 main_history_counts_complete <- file_inventory %>%
   select(participant_id) %>%
   left_join(
@@ -118,9 +110,7 @@ main_history_counts_complete <- file_inventory %>%
 
 print(main_history_counts_complete)
 
-# --------------------------------------------------
-# 6. Identify usable and excluded participants
-# --------------------------------------------------
+# identify usable and excluded participants
 
 usable_participants <- main_history_counts_complete %>%
   filter(tiktok_video_browsing_history > 0)
@@ -142,9 +132,7 @@ cat(
 
 print(excluded_participants)
 
-# --------------------------------------------------
-# 7. Inspect excluded participant files
-# --------------------------------------------------
+# inspect excluded participant files
 
 excluded_file_info <- file_inventory %>%
   filter(
@@ -158,26 +146,27 @@ excluded_file_info <- file_inventory %>%
 
 print(excluded_file_info)
 
-# --------------------------------------------------
-# 8. Inspect one record from each main history
-# --------------------------------------------------
+# inspect one record from each main history
 
-watch_example <- example_json[[1]][["tiktok_video_browsing_history"]][[1]]
+get_example <- function(section) {
+  idx <- which(section_names == section)
+  if (length(idx) == 0) return(NULL)
+  records <- example_json[[idx[1]]][[section]]
+  if (length(records) == 0) return(NULL)
+  records[[1]]
+}
 
-favorite_example <- example_json[[2]][["tiktok_favorite_videos"]][[1]]
-
-like_example <- example_json[[5]][["tiktok_like_list"]][[1]]
-
-share_example <- example_json[[7]][["tiktok_share_history"]][[1]]
+watch_example <- get_example("tiktok_video_browsing_history")
+favorite_example <- get_example("tiktok_favorite_videos")
+like_example <- get_example("tiktok_like_list")
+share_example <- get_example("tiktok_share_history")
 
 str(watch_example)
 str(favorite_example)
 str(like_example)
 str(share_example)
 
-# --------------------------------------------------
-# 9. Final audit summary
-# --------------------------------------------------
+# final audit summary
 
 cat(
   "\n--- DATA AUDIT SUMMARY ---\n"
