@@ -1,12 +1,10 @@
 # 03_data_quality_and_coverage.R
-# Check coverage periods and data quality of extracted TikTok histories
+# check coverage periods and data quality of extracted TikTok histories
 
 library(tidyverse)
 library(lubridate)
 
-# --------------------------------------------------
-# 1. Load extracted histories
-# --------------------------------------------------
+# load extracted histories
 
 watch_history <- readRDS(
   "data/processed/watch_history.rds"
@@ -26,9 +24,7 @@ share_history <- readRDS(
 
 cat("Histories loaded successfully.\n")
 
-# --------------------------------------------------
-# 2. Check total record counts
-# --------------------------------------------------
+# check total record counts
 
 cat("\n--- RECORD COUNTS ---\n")
 
@@ -56,9 +52,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 3. Check missing values
-# --------------------------------------------------
+# check missing values
 
 cat("\n--- MISSING VALUES ---\n")
 
@@ -110,18 +104,14 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 4. Inspect share records without video ID
-# --------------------------------------------------
+# inspect share records without video ID
 
 shares_missing_id <- share_history %>%
   filter(is.na(video_id))
 
 print(shares_missing_id)
 
-# --------------------------------------------------
-# 5. Create coverage summary
-# --------------------------------------------------
+# create coverage summary
 
 watch_coverage <- watch_history %>%
   group_by(participant_id) %>%
@@ -172,9 +162,7 @@ coverage_summary <- bind_rows(
 
 print(coverage_summary)
 
-# --------------------------------------------------
-# 6. Create wide coverage table
-# --------------------------------------------------
+# create wide coverage table
 
 coverage_wide <- coverage_summary %>%
   pivot_wider(
@@ -189,9 +177,7 @@ coverage_wide <- coverage_summary %>%
 
 View(coverage_wide)
 
-# --------------------------------------------------
-# 7. Check participants with exactly 6000 likes
-# --------------------------------------------------
+# check participants with exactly 6000 likes
 
 like_counts <- like_history %>%
   count(
@@ -213,9 +199,7 @@ cat(
 
 print(participants_6000_likes)
 
-# --------------------------------------------------
-# 8. Compare watch and like coverage
-# --------------------------------------------------
+# compare watch and like coverage
 
 watch_like_coverage <- coverage_wide %>%
   select(
@@ -230,9 +214,7 @@ watch_like_coverage <- coverage_wide %>%
 
 View(watch_like_coverage)
 
-# --------------------------------------------------
-# 9. Calculate history duration in days
-# --------------------------------------------------
+# calculate history duration in days
 
 coverage_duration <- coverage_summary %>%
   mutate(
@@ -247,9 +229,7 @@ coverage_duration <- coverage_summary %>%
 
 View(coverage_duration)
 
-# --------------------------------------------------
-# 10. Check duplicate records
-# --------------------------------------------------
+# check duplicate records
 
 watch_duplicates <- watch_history %>%
   count(
@@ -309,9 +289,7 @@ cat(
   "\n"
 )
 
-# --------------------------------------------------
-# 11. Save coverage tables
-# --------------------------------------------------
+# save coverage tables
 
 saveRDS(
   coverage_summary,
@@ -327,11 +305,9 @@ cat(
   "\nCoverage and data-quality checks completed successfully.\n"
 )
 
-# --------------------------------------------------
-# 12. Further duplicate and empty-history checks
-# --------------------------------------------------
+# further duplicate and empty-history checks
 
-# Number of excess duplicate watch rows
+# number of excess duplicate watch rows
 watch_duplicate_rows <- watch_history %>%
   count(
     participant_id,
@@ -344,7 +320,7 @@ watch_duplicate_rows <- watch_history %>%
 
 print(watch_duplicate_rows)
 
-# Exact full-row share duplicates
+# exact full-row share duplicates
 share_exact_duplicates <- share_history %>%
   count(
     participant_id,
@@ -369,7 +345,7 @@ share_duplicate_rows <- share_exact_duplicates %>%
 
 print(share_duplicate_rows)
 
-# Participants without favorite records
+# participants without favorite records
 participants_no_favorites <- c(
   "P002",
   "P007",
@@ -378,14 +354,12 @@ participants_no_favorites <- c(
 
 print(participants_no_favorites)
 
-# --------------------------------------------------
-# 13. Check favorite-history section for participants
+# check favorite-history section for participants
 #     with no favorite records
-# --------------------------------------------------
 
 check_favorite_section <- function(participant_id) {
   
-  # Find original file
+  # find original file
   json_files <- fs::dir_ls(
     "data/raw",
     recurse = TRUE,
