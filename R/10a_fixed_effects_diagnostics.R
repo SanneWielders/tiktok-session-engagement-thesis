@@ -49,7 +49,7 @@ check_sessions <- function(path, outcome) {
     observations = nrow(data),
     complete_observations = nrow(complete),
     participants = n_distinct(complete$participant_id),
-    sessions = nrow(sessions),
+    total_sessions = nrow(sessions),
     sessions_with_variation = nrow(retained),
     sessions_with_position_variation = sum(retained$position_bins > 1),
     retained_sessions_multiple_hours = sum(retained$hours > 1),
