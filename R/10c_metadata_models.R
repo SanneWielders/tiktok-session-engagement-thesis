@@ -9,7 +9,7 @@ keys <- c("participant_id", "session_id", "session_position", "timestamp", "vide
 session_info <- readRDS("data/processed/watch_sessions.rds") %>%
   select(all_of(keys), day_of_week, hour_of_day)
 stopifnot(!anyDuplicated(session_info[keys]))
-metadata <- readRDS("data/processed/tiktok_metadata_for_merge.rds") %>%
+metadata <- readRDS("data/processed/tiktok_metadata_controls.rds") %>%
   select(video_id, video_duration, video_popularity) %>%
   mutate(video_id = as.character(video_id))
 stopifnot(!anyDuplicated(metadata$video_id))
