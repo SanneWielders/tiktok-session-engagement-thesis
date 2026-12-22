@@ -76,10 +76,18 @@ fit_loo <- function(name, outcome_var) {
   write_csv(rows, file.path(out_dir, paste0(name, "_loo.csv")))
   rows
 }
-loo_results <- bind_rows(fit_loo("like", "liked"),
-                         fit_loo("favorite", "favorited"),
-                         fit_loo("share", "shared"))
-write_csv(loo_results, file.path(out_dir, "loo_inference.csv"))
+# reuse saved estimates when only the summary needs to be regenerated
+if (isTRUE(getOption("thesis.loo.reuse", FALSE))) {
+  loo_results <- read_csv(file.path(out_dir, "loo_inference.csv"),
+                          show_col_types = FALSE,
+                          col_types = cols(error = col_character()))
+  stopifnot(nrow(distinct(loo_results, outcome, specification, omission)) == 90)
+} else {
+  loo_results <- bind_rows(fit_loo("like", "liked"),
+                           fit_loo("favorite", "favorited"),
+                           fit_loo("share", "shared"))
+  write_csv(loo_results, file.path(out_dir, "loo_inference.csv"))
+}
 # show stability of point estimates across omissions
 safe_min <- function(x) if (all(is.na(x))) NA_real_ else min(x, na.rm = TRUE)
 safe_max <- function(x) if (all(is.na(x))) NA_real_ else max(x, na.rm = TRUE)
@@ -95,7 +103,7 @@ loo_summary <- loo_results %>%
 loo_joint <- loo_results %>%
   distinct(outcome, specification, omission, converged, joint_p, error) %>%
   group_by(outcome, specification) %>%
-  summarise(runs = n(), converged = sum(converged),
+  summarise(runs = n(), converged_runs = sum(converged),
             valid_tests = sum(converged & is.finite(joint_p)),
             significant_tests = sum(converged & joint_p < .05, na.rm = TRUE),
             min_p = safe_min(if_else(converged, joint_p, NA_real_)),
