@@ -62,6 +62,7 @@ fit_metadata <- function(name, outcome) {
     valid <- q > 0 && rank == q && G > q &&
       all(eigen(V, symmetric = TRUE, only.values = TRUE)$values > 0)
     F_stat <- if (valid) as.numeric(crossprod(b[terms], solve(V, b[terms]))) / q else NA_real_
+    event_count <- sum(used[[outcome]])
     tibble(outcome = name, model = id, term = names(b),
            estimate = unname(b), se = unname(se),
            p_adjusted = 2 * pt(-abs(b / se), G - 1),
@@ -71,7 +72,7 @@ fit_metadata <- function(name, outcome) {
            full_observations = n, metadata_observations = nrow(d),
            observations = nobs(m), participants = G,
            sessions = n_distinct(used$session_id),
-           events = sum(used[[outcome]]),
+           events = event_count,
            converged = isTRUE(m$convStatus), covariance_rank = rank,
            condition_number = kappa(V, exact = TRUE),
            joint_F = F_stat, joint_p = pf(F_stat, q, G - 1, lower.tail = FALSE))
